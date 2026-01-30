@@ -103,9 +103,17 @@ async function initDB() {
       status TEXT NOT NULL DEFAULT 'backlog',
       position INTEGER DEFAULT 0,
       last_progress_date TEXT,
+      due_date TEXT,
       FOREIGN KEY (project_id) REFERENCES projects(id)
     )
   `);
+  
+  // Add due_date column if it doesn't exist (for existing databases)
+  try {
+    db.run('ALTER TABLE cards ADD COLUMN due_date TEXT');
+  } catch (e) {
+    // Column already exists
+  }
   
   saveDB();
   console.log('Database initialized');
@@ -131,21 +139,21 @@ app.get('/api/projects/:id/cards', (req, res) => {
 });
 
 app.post('/api/cards', (req, res) => {
-  const { project_id, title, what, blocking, next_action, status } = req.body;
+  const { project_id, title, what, blocking, next_action, status, due_date } = req.body;
   
   const maxPos = get('SELECT COALESCE(MAX(position), -1) as max FROM cards WHERE status = ? AND project_id = ?', [status, project_id]);
   
   run(`
-    INSERT INTO cards (project_id, title, what, blocking, next_action, status, position)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `, [project_id, title, what, blocking, next_action, status, (maxPos?.max || -1) + 1]);
+    INSERT INTO cards (project_id, title, what, blocking, next_action, status, position, due_date)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `, [project_id, title, what, blocking, next_action, status, (maxPos?.max || -1) + 1, due_date || null]);
   
   const card = get(`SELECT * FROM cards WHERE title = ? AND project_id = ? ORDER BY id DESC LIMIT 1`, [title, project_id]);
   res.json(card);
 });
 
 app.patch('/api/cards/:id', (req, res) => {
-  const { title, what, blocking, next_action, status, position } = req.body;
+  const { title, what, blocking, next_action, status, position, due_date } = req.body;
   const updates = [];
   const values = [];
   
@@ -155,6 +163,7 @@ app.patch('/api/cards/:id', (req, res) => {
   if (next_action !== undefined) { updates.push('next_action = ?'); values.push(next_action); }
   if (status !== undefined) { updates.push('status = ?'); values.push(status); }
   if (position !== undefined) { updates.push('position = ?'); values.push(position); }
+  if (due_date !== undefined) { updates.push('due_date = ?'); values.push(due_date); }
   
   if (updates.length === 0) return res.status(400).json({ error: 'No fields to update' });
   
