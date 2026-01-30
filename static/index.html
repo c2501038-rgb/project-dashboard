@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Dashboard</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+        }
+        
+        header {
+            background: #16213e;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #0f3460;
+        }
+        
+        header h1 {
+            font-size: 1.5rem;
+            color: #e94560;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .stat-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        
+        .stat-dot.amber { background: #f59e0b; }
+        .stat-dot.red { background: #ef4444; }
+        
+        .main-container {
+            display: flex;
+            height: calc(100vh - 60px);
+        }
+        
+        .sidebar {
+            width: 280px;
+            background: #16213e;
+            padding: 1rem;
+            border-right: 1px solid #0f3460;
+            overflow-y: auto;
+        }
+        
+        .sidebar h2 {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            color: #888;
+            margin-bottom: 1rem;
+            letter-spacing: 0.05em;
+        }
+        
+        .project-item {
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            background: #1a1a2e;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+        
+        .project-item:hover {
+            background: #0f3460;
+        }
+        
+        .project-item.active {
+            background: #0f3460;
+            border-left-color: #e94560;
+        }
+        
+        .project-item.stale-amber {
+            border-left-color: #f59e0b;
+        }
+        
+        .project-item.stale-red {
+            border-left-color: #ef4444;
+        }
+        
+        .project-name {
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+        
+        .project-meta {
+            font-size: 0.75rem;
+            color: #888;
+        }
+        
+        .add-project-btn {
+            width: 100%;
+            padding: 0.75rem;
+            background: transparent;
+            border: 1px dashed #444;
+            color: #888;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .add-project-btn:hover {
+            border-color: #e94560;
+            color: #e94560;
+        }
+        
+        .board {
+            flex: 1;
+            display: flex;
+            padding: 1rem;
+            gap: 1rem;
+            overflow-x: auto;
+        }
+        
+        .column {
+            min-width: 300px;
+            max-width: 300px;
+            background: #16213e;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .column-header {
+            padding: 1rem;
+            border-bottom: 1px solid #0f3460;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .column-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .column-count {
+            background: #0f3460;
+            padding: 0.125rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            color: #888;
+        }
+        
+        .column.wip-limited .column-count {
+            color: #f59e0b;
+        }
+        
+        .column.wip-exceeded .column-count {
+            color: #ef4444;
+        }
+        
+        .wip-limit {
+            font-size: 0.75rem;
+            color: #f59e0b;
+        }
+        
+        .cards-container {
+            flex: 1;
+            padding: 0.5rem;
+            overflow-y: auto;
+            min-height: 100px;
+        }
+        
+        .card {
+            background: #1a1a2e;
+            border-radius: 6px;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            border-left: 3px solid #333;
+            transition: all 0.2s;
+        }
+        
+        .card:hover {
+            background: #0f3460;
+        }
+        
+        .card-title {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        
+        .card-questions {
+            font-size: 0.75rem;
+            color: #888;
+        }
+        
+        .card-questions div {
+            margin-bottom: 0.25rem;
+        }
+        
+        .card-label {
+            color: #555;
+        }
+        
+        .card.stale-amber {
+            border-left-color: #f59e0b;
+        }
+        
+        .card.stale-red {
+            border-left-color: #ef4444;
+        }
+        
+        .add-card-btn {
+            width: 100%;
+            padding: 0.75rem;
+            background: transparent;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            text-align: left;
+        }
+        
+        .add-card-btn:hover {
+            color: #e94560;
+        }
+        
+        /* Modal styles */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s;
+        }
+        
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal {
+            background: #16213e;
+            border-radius: 8px;
+            padding: 1.5rem;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal h3 {
+            margin-bottom: 1rem;
+            color: #e94560;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            color: #888;
+            margin-bottom: 0.25rem;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            background: #1a1a2e;
+            border: 1px solid #333;
+            border-radius: 4px;
+            color: #eee;
+            font-size: 0.875rem;
+        }
+        
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+            margin-top: 1.5rem;
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.875rem;
+        }
+        
+        .btn-primary {
+            background: #e94560;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #333;
+            color: #eee;
+        }
+        
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+        
+        /* Card detail modal */
+        .card-detail-questions {
+            margin: 1rem 0;
+        }
+        
+        .question-block {
+            margin-bottom: 1rem;
+        }
+        
+        .question-label {
+            font-size: 0.75rem;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 0.25rem;
+        }
+        
+        .question-value {
+            padding: 0.5rem;
+            background: #1a1a2e;
+            border-radius: 4px;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            text-transform: capitalize;
+            background: #0f3460;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #666;
+            padding: 2rem;
+        }
+        
+        .stale-badge {
+            font-size: 0.75rem;
+            padding: 0.125rem 0.5rem;
+            border-radius: 4px;
+            margin-left: 0.5rem;
+        }
+        
+        .stale-badge.amber {
+            background: #f59e0b;
+            color: #000;
+        }
+        
+        .stale-badge.red {
+            background: #ef4444;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🎯 Project Dashboard</h1>
+        <div class="stats" id="stats">
+            <!-- Stats populated by JS -->
+        </div>
+    </header>
+    
+    <div class="main-container">
+        <aside class="sidebar">
+            <h2>Projects</h2>
+            <div id="projects-list"></div>
+            <button class="add-project-btn" onclick="openProjectModal()">+ Add Project</button>
+        </aside>
+        
+        <main class="board" id="board">
+            <div class="empty-state">Select a project to view its board</div>
+        </main>
+    </div>
+    
+    <!-- Project Modal -->
+    <div class="modal-overlay" id="project-modal">
+        <div class="modal">
+            <h3 id="project-modal-title">New Project</h3>
+            <form id="project-form">
+                <input type="hidden" id="project-id">
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="project-name" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="project-description"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Required Cadence</label>
+                    <select id="project-cadence">
+                        <option value="daily">Daily</option>
+                        <option value="weekly" selected>Weekly</option>
+                        <option value="fortnightly">Fortnightly</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('project-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Card Modal -->
+    <div class="modal-overlay" id="card-modal">
+        <div class="modal">
+            <h3 id="card-modal-title">New Card</h3>
+            <form id="card-form">
+                <input type="hidden" id="card-id">
+                <input type="hidden" id="card-project-id">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="card-title" required>
+                </div>
+                <div class="card-detail-questions">
+                    <div class="question-block">
+                        <div class="question-label">What is it?</div>
+                        <textarea id="card-what" placeholder="Brief description of what this is..."></textarea>
+                    </div>
+                    <div class="question-block">
+                        <div class="question-label">What's blocking it?</div>
+                        <textarea id="card-blocking" placeholder="Any blockers or dependencies..."></textarea>
+                    </div>
+                    <div class="question-block">
+                        <div class="question-label">What's the very next action?</div>
+                        <textarea id="card-next-action" placeholder="The next concrete step..."></textarea>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="card-status">
+                        <option value="backlog">Backlog</option>
+                        <option value="next">Next</option>
+                        <option value="doing">Doing</option>
+                        <option value="waiting">Waiting</option>
+                        <option value="done">Done</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-danger" id="delete-card-btn" onclick="deleteCard()" style="display: none;">Delete</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('card-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Progress Modal -->
+    <div class="modal-overlay" id="progress-modal">
+        <div class="modal">
+            <h3>Log Progress</h3>
+            <form id="progress-form">
+                <input type="hidden" id="progress-card-id">
+                <div class="form-group">
+                    <label>What did you accomplish?</label>
+                    <textarea id="progress-note" required placeholder="What changed? What got done?"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('progress-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Log Progress</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        const COLUMNS = ['backlog', 'next', 'doing', 'waiting', 'done'];
+        const WIP_LIMITS = { doing: 3 };
+        const CADENCE_DAYS = { daily: 1, weekly: 7, fortnightly: 14 };
+        
+        let projects = [];
+        let currentProject = null;
+        let cards = [];
+        
+        // API helpers
+        async function api(url, options = {}) {
+            const res = await fetch(url, {
+                ...options,
+                headers: { 'Content-Type': 'application/json', ...options.headers }
+            });
+            return res.json();
+        }
+        
+        // Load data
+        async function loadProjects() {
+            projects = await api('/api/projects');
+            renderProjects();
+            loadStats();
+        }
+        
+        async function loadCards(projectId) {
+            cards = await api(`/api/projects/${projectId}/cards`);
+            renderBoard();
+        }
+        
+        async function loadStats() {
+            const stats = await api('/api/dashboard/stats');
+            renderStats(stats);
+        }
+        
+        // Render functions
+        function renderProjects() {
+            const container = document.getElementById('projects-list');
+            container.innerHTML = projects.map(p => {
+                const daysSince = p.last_progress_date 
+                    ? Math.floor((Date.now() - new Date(p.last_progress_date)) / (1000 * 60 * 60 * 24))
+                    : null;
+                const threshold = CADENCE_DAYS[p.cadence];
+                const amberThreshold = threshold;
+                const redThreshold = threshold * 2;
+                
+                let staleClass = '';
+                if (daysSince !== null) {
+                    if (daysSince >= redThreshold) staleClass = 'stale-red';
+                    else if (daysSince >= amberThreshold) staleClass = 'stale-amber';
+                }
+                
+                let staleBadge = '';
+                if (staleClass) {
+                    const color = staleClass === 'stale-red' ? 'red' : 'amber';
+                    staleBadge = `<span class="stale-badge ${color}">${daysSince}d stale</span>`;
+                }
+                
+                return `
+                    <div class="project-item ${staleClass} ${currentProject?.id === p.id ? 'active' : ''}" 
+                         onclick="selectProject(${p.id})">
+                        <div class="project-name">${p.name} ${staleBadge}</div>
+                        <div class="project-meta">${p.cadence} • ${cards.filter(c => c.project_id === p.id).length} cards</div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function renderStats(stats) {
+            const container = document.getElementById('stats');
+            let html = '';
+            
+            if (stats.stale_projects.length > 0) {
+                const redCount = stats.stale_projects.filter(p => p.status === 'red').length;
+                const amberCount = stats.stale_projects.filter(p => p.status === 'amber').length;
+                
+                if (redCount > 0) {
+                    html += `<div class="stat"><span class="stat-dot red"></span>${redCount} stale</div>`;
+                }
+                if (amberCount > 0) {
+                    html += `<div class="stat"><span class="stat-dot amber"></span>${amberCount} needs attention</div>`;
+                }
+            }
+            
+            container.innerHTML = html || '<div class="stat" style="color: #666;">All projects healthy</div>';
+        }
+        
+        function renderBoard() {
+            const board = document.getElementById('board');
+            
+            if (!currentProject) {
+                board.innerHTML = '<div class="empty-state">Select a project to view its board</div>';
+                return;
+            }
+            
+            const project = projects.find(p => p.id === currentProject.id);
+            const daysSince = project?.last_progress_date
+                ? Math.floor((Date.now() - new Date(project.last_progress_date)) / (1000 * 60 * 60 * 24))
+                : null;
+            
+            board.innerHTML = COLUMNS.map(status => {
+                const statusCards = cards.filter(c => c.status === status).sort((a, b) => a.position - b.position);
+                const count = statusCards.length;
+                const limit = WIP_LIMITS[status];
+                const isWipLimited = !!limit;
+                const isWipExceeded = isWipLimited && count > limit;
+                
+                return `
+                    <div class="column ${isWipLimited ? (isWipExceeded ? 'wip-exceeded' : 'wip-limited') : ''}">
+                        <div class="column-header">
+                            <span class="column-title">
+                                ${status}
+                                <span class="column-count">${count}${limit ? `/${limit}` : ''}</span>
+                            </span>
+                            ${isWipExceeded ? '<span class="wip-limit">⚠️ WIP exceeded!</span>' : ''}
+                        </div>
+                        <div class="cards-container" ondragover="allowDrop(event)" ondrop="dropCard(event, '${status}')">
+                            ${statusCards.map(card => renderCard(card, project)).join('')}
+                        </div>
+                        <button class="add-card-btn" onclick="openCardModal('${status}')">+ Add card</button>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function renderCard(card, project) {
+            const daysSince = card.last_progress_date
+                ? Math.floor((Date.now() - new Date(card.last_progress_date)) / (1000 * 60 * 60 * 24))
+                : null;
+            const threshold = CADENCE_DAYS[project?.cadence || 'weekly'];
+            
+            let staleClass = '';
+            if (daysSince !== null && card.status !== 'done') {
+                if (daysSince >= threshold * 2) staleClass = 'stale-red';
+                else if (daysSince >= threshold) staleClass = 'stale-amber';
+            }
+            
+            return `
+                <div class="card ${staleClass}" 
+                     draggable="true" 
+                     ondragstart="dragCard(event, ${card.id})"
+                     onclick="openCardModal(null, ${card.id})">
+                    <div class="card-title">${card.title}</div>
+                    <div class="card-questions">
+                        ${card.what ? `<div>-label">What:<span class="card</span> ${card.what}</div>` : ''}
+                        ${card.blocking ? `<div><span class="card-label">Blocker:</span> ${card.blocking}</div>` : ''}
+                        ${card.next_action ? `<div><span class="card-label">Next:</span> ${card.next_action}</div>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Actions
+        function selectProject(id) {
+            currentProject = projects.find(p => p.id === id);
+            renderProjects();
+            loadCards(id);
+        }
+        
+        function openProjectModal(project = null) {
+            document.getElementById('project-modal-title').textContent = project ? 'Edit Project' : 'New Project';
+            document.getElementById('project-id').value = project?.id || '';
+            document.getElementById('project-name').value = project?.name || '';
+            document.getElementById('project-description').value = project?.description || '';
+            document.getElementById('project-cadence').value = project?.cadence || 'weekly';
+            document.getElementById('project-modal').classList.add('active');
+        }
+        
+        function openCardModal(status = null, cardId = null) {
+            const isNew = !cardId;
+            document.getElementById('card-modal-title').textContent = isNew ? 'New Card' : 'Edit Card';
+            document.getElementById('card-id').value = cardId || '';
+            document.getElementById('card-project-id').value = currentProject?.id;
+            
+            if (isNew) {
+                document.getElementById('card-title').value = '';
+                document.getElementById('card-what').value = '';
+                document.getElementById('card-blocking').value = '';
+                document.getElementById('card-next-action').value = '';
+                document.getElementById('card-status').value = status || 'backlog';
+                document.getElementById('delete-card-btn').style.display = 'none';
+            } else {
+                const card = cards.find(c => c.id === cardId);
+                document.getElementById('card-title').value = card.title;
+                document.getElementById('card-what').value = card.what || '';
+                document.getElementById('card-blocking').value = card.blocking || '';
+                document.getElementById('card-next-action').value = card.next_action || '';
+                document.getElementById('card-status').value = card.status;
+                document.getElementById('delete-card-btn').style.display = 'block';
+            }
+            
+            document.getElementById('card-modal').classList.add('active');
+        }
+        
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+        
+        // Form submissions
+        document.getElementById('project-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('project-id').value;
+            const data = {
+                name: document.getElementById('project-name').value,
+                description: document.getElementById('project-description').value,
+                cadence: document.getElementById('project-cadence').value
+            };
+            
+            if (id) {
+                await api(`/api/projects/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+            } else {
+                await api('/api/projects', { method: 'POST', body: JSON.stringify(data) });
+            }
+            
+            closeModal('project-modal');
+            loadProjects();
+        };
+        
+        document.getElementById('card-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('card-id').value;
+            const data = {
+                project_id: parseInt(document.getElementById('card-project-id').value),
+                title: document.getElementById('card-title').value,
+                what: document.getElementById('card-what').value,
+                blocking: document.getElementById('card-blocking').value,
+                next_action: document.getElementById('card-next-action').value,
+                status: document.getElementById('card-status').value
+            };
+            
+            if (id) {
+                await api(`/api/cards/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+            } else {
+                await api('/api/cards', { method: 'POST', body: JSON.stringify(data) });
+            }
+            
+            closeModal('card-modal');
+            loadCards(currentProject.id);
+            loadStats();
+        };
+        
+        async function deleteCard() {
+            const id = document.getElementById('card-id').value;
+            if (confirm('Delete this card?')) {
+                await api(`/api/cards/${id}`, { method: 'DELETE' });
+                closeModal('card-modal');
+                loadCards(currentProject.id);
+                loadStats();
+            }
+        }
+        
+        // Drag and drop
+        let draggedCardId = null;
+        
+        function dragCard(e, cardId) {
+            draggedCardId = cardId;
+            e.dataTransfer.effectAllowed = 'move';
+        }
+        
+        function allowDrop(e) {
+            e.preventDefault();
+        }
+        
+        async function dropCard(e, newStatus) {
+            e.preventDefault();
+            if (!draggedCardId || !currentProject) return;
+            
+            const card = cards.find(c => c.id === draggedCardId);
+            if (card && card.status !== newStatus) {
+                await api(`/api/cards/${draggedCardId}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ status: newStatus })
+                });
+                loadCards(currentProject.id);
+            }
+            draggedCardId = null;
+        }
+        
+        // Initialize
+        loadProjects();
+    </script>
+</body>
+</html>
