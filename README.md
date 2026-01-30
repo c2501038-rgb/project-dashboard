@@ -16,7 +16,6 @@ A lightweight, opinionated project management dashboard with Kanban boards, WIP 
 - **Backend**: Node.js + Express
 - **Database**: sql.js (SQLite in-browser)
 - **Frontend**: Vanilla HTML/CSS/JS (no frameworks)
-- **Hosting**: AWS Amplify
 
 ## Quick Start
 
@@ -28,16 +27,34 @@ npm start
 
 Open http://localhost:8000
 
-## Deployment to AWS Amplify
+## Deployment Options
+
+### Option 1: Railway / Render / Fly.io (Recommended for Node.js)
+These platforms handle Node.js servers easily:
 
 1. Push to GitHub
-2. Go to [AWS Amplify Console](https://console.aws.amazon.com/amplify)
-3. Connect your repository
-4. Build settings (auto-detected):
-   - Build command: `npm install && npm start`
-   - Start command: `npm start`
-5. Add environment variables if needed
-6. Deploy!
+2. Connect repo to Railway/Render
+3. Build command: `npm install`
+4. Start command: `npm start`
+5. Done!
+
+### Option 2: AWS EC2
+1. Launch EC2 instance
+2. Clone repo
+3. `npm install && npm start`
+4. Use PM2 for process management: `pm2 start server.js`
+5. Configure security group for port 8000
+
+### Option 3: Docker
+```dockerfile
+FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+EXPOSE 8000
+CMD ["node", "server.js"]
+```
 
 ## API Endpoints
 
