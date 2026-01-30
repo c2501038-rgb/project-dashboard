@@ -3,9 +3,25 @@ const cors = require('cors');
 const initSqlJs = require('sql.js');
 const fs = require('fs');
 const path = require('path');
+const auth = require('express-basic-auth');
 
 const app = express();
-const PORT = 8000;
+const PORT = process.env.PORT || 8001;
+
+// Basic Auth middleware
+const authMiddleware = auth({
+  users: {
+    [process.env.AUTH_USER || 'admin']: process.env.AUTH_PASS || 'password123'
+  },
+  challenge: true,
+  realm: 'Project Dashboard'
+});
+
+// Apply auth to all routes except health check
+app.use((req, res, next) => {
+  if (req.path === '/health') return next();
+  authMiddleware(req, res, next);
+});
 
 app.use(cors());
 app.use(express.json());
@@ -210,6 +226,8 @@ app.get('/api/dashboard/stats', (req, res) => {
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'static', 'index.html'));
 });
+
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 // Start server
 initDB().then(() => {

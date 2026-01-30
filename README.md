@@ -75,6 +75,20 @@ CMD ["node", "server.js"]
 - `weekly` - Turns amber after 7 days, red after 14
 - `fortnightly` - Turns amber after 14 days, red after 21
 
+## Security
+
+The dashboard is protected with **Basic Authentication**. Set environment variables:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `AUTH_USER` | `admin` | Username |
+| `AUTH_PASS` | `password123` | Password |
+
+Example:
+```bash
+AUTH_USER=bigboy AUTH_PASS=somethingstrong npm start
+```
+
 ## License
 
 MIT
